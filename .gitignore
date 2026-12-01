@@ -1,5 +1,7 @@
 # Image Dataset
+cache/
 data/
+models/
 *.jpg
 *.jpeg
 *.png
