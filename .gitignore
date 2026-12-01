@@ -2,6 +2,7 @@
 cache/
 data/
 models/
+trufor_ckpt/
 *.jpg
 *.jpeg
 *.png
