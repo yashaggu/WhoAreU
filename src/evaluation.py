@@ -212,6 +212,56 @@ def apply_distortion(img_bgr: np.ndarray, name: str) -> np.ndarray:
     return DISTORTIONS[name](img_bgr)
 
 
+
+def classify_per_detector(
+    detector_maps: dict[str, np.ndarray],
+    pixel_th: float = 0.25,
+    min_area_frac: float = 0.005,
+    p99_th: float = 0.60,
+    custom_thresholds: dict[str, tuple[float, float]] | None = None,
+    ) -> dict[str, dict]:
+    """Classify an image as 'Forged' or 'Authentic' for each detector map.
+
+    custom_thresholds: optional dict mapping detector_name -> (pixel_th,
+    min_area_frac)
+    """
+    results = {}
+    for name, m in detector_maps.items():
+        arr = np.asarray(m, dtype=np.float32)
+        p_th, a_th = (
+            custom_thresholds.get(name, (pixel_th, min_area_frac))
+            if custom_thresholds
+            else (pixel_th, min_area_frac)
+        )
+
+        active_frac = float(np.mean(arr >= p_th))
+        p99 = float(np.percentile(arr, 99))
+        mean_val = float(np.mean(arr))
+
+        is_forged = (active_frac >= a_th) or (p99 >= p99_th)
+        results[name] = {
+            "verdict": "Forged" if is_forged else "Authentic",
+            "active_frac": active_frac,
+            "p99": p99,
+            "mean": mean_val,
+            "pixel_th": p_th,
+            "area_th": a_th,
+        }
+    return results
+
+
+def print_detector_verdicts(verdicts: dict[str, dict]) -> None:
+    print(f"{'Detector':<18} {'Verdict':<11} {'Active%':>9} {'p99':>8} {'Mean':>8}")
+    print("-" * 60)
+    for name, info in verdicts.items():
+        print(
+            f"{name:<18} {info['verdict']:<11} "
+            f"{info['active_frac'] * 100:>8.2f}% "
+            f"{info['p99']:>8.3f} "
+            f"{info['mean']:>8.4f}"
+        )
+
+
 class RobustnessTester:
     """Thin wrapper that produces distorted copies of one BGR image."""
 

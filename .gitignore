@@ -3,6 +3,7 @@ cache/
 data/
 models/
 trufor_ckpt/
+final_images/
 *.jpg
 *.jpeg
 *.png
